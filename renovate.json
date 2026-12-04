@@ -1,6 +1,77 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
-    "config:recommended"
-  ]
+    "config:recommended",
+    "helpers:pinGitHubActionDigestsToSemver",
+    ":semanticCommitTypeAll(chore)",
+    "schedule:daily",
+    "group:all"
+  ],
+  "forkProcessing": "enabled",
+  "configMigration": true,
+  "ignorePresets": [
+    ":ignoreModulesAndTests"
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": [
+        "Upstream's annotation matcher, so pins in workflows synced from upstream work unmodified.",
+        "Scoped to the workflows: the OCB pin in the Makefile moves with the manifest (scripts/release/bump-manifest.sh)."
+      ],
+      "managerFilePatterns": [
+        "/^\\.github/workflows/.+\\.ya?ml$/"
+      ],
+      "matchStrings": [
+        "# renovate: datasource=(?<datasource>.+?)(?: depName=(?<depName>.+?))? packageName=(?<packageName>.+?)\\s.*(:|=|\\?=|:=|\\+=) ?\\\"?(?<currentValue>.+?)?\\\"?\\s"
+      ]
+    }
+  ],
+  "enabledManagers": [
+    "custom.regex",
+    "dockerfile",
+    "github-actions",
+    "gomod"
+  ],
+  "labels": [
+    "dependencies"
+  ],
+  "osvVulnerabilityAlerts": true,
+  "packageRules": [
+    {
+      "description": [
+        "Scanners read the go directive as the stdlib version, so it tracks the latest patch of its Go line.",
+        "The versioning reads the Go line (the 26 in 1.26.11) as the compatibility, which Renovate never changes."
+      ],
+      "matchManagers": [
+        "gomod"
+      ],
+      "matchDepNames": [
+        "go"
+      ],
+      "matchDepTypes": [
+        "golang"
+      ],
+      "versioning": "regex:^(?<major>\\d+)\\.(?<compatibility>\\d+)\\.(?<patch>\\d+)$"
+    },
+    {
+      "description": [
+        "Go minors are adopted from upstream, see .claude/skills/upstream-adopt. This covers the setup-go pins in the workflows."
+      ],
+      "matchDepNames": [
+        "go"
+      ],
+      "matchUpdateTypes": [
+        "major",
+        "minor"
+      ],
+      "enabled": false
+    }
+  ],
+  "postUpdateOptions": [
+    "gomodTidy",
+    "gomodUpdateImportPaths"
+  ],
+  "rebaseWhen": "behind-base-branch",
+  "semanticCommits": "enabled"
 }
