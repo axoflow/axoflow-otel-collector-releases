@@ -2,6 +2,6 @@ module github.com/open-telemetry/opentelemetry-collector-releases
 
 go 1.26.11
 
-require github.com/goreleaser/goreleaser-pro/v2 v2.20.3
+require github.com/goreleaser/goreleaser-pro/v2 v2.20.4
 
 require go.yaml.in/yaml/v4 v4.0.0
