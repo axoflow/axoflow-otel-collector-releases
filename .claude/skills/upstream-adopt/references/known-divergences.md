@@ -90,8 +90,11 @@ range here and update this line at the end of every run.
 - Per-distribution config JSON schema (733d3d7: cmd/configschemagen,
   scripts/generate-config-schema.sh) — techdebt: ~450 LOC, and it only resolves core/contrib
   namespaces, so our forks and third-party components would be missing.
-- `renovate.json` — its OCB/gomod rules clash with our curated manifest and version scripts.
-  A minimal github-actions-only config of our own is fine; don't port upstream's.
+- `renovate.json` — ours is written for this fork, never sync upstream's: its ocb/gomod rules
+  clash with our curated manifest and version scripts. Ours leaves `manifest.yaml` and the
+  Makefile OCB pin alone (that `# renovate:` comment is inert) and takes Go patches only.
+  It keeps action pins, image digests, goreleaser-pro and Go patch levels ahead of upstream:
+  an upstream bump of those is a finding only when it is newer than ours.
 - Makefile `delete-tags`/`repeat-tags` targets — upstream release process.
 
 ## Deferred (re-raise on future runs)
