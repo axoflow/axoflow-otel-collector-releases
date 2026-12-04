@@ -6,7 +6,7 @@
 # SPDX-ArtifactOfProjectHomePage: https://github.com/vegardit/docker-osslsigncode
 
 ARG BASE_IMAGE=debian
-ARG BASE_IMAGE_VERSION=stable-slim@sha256:a771c85b2287eae7ce8fe0a4c2637d575c5d991555ae680c187c5572153648d9
+ARG BASE_IMAGE_VERSION=stable-slim@sha256:a64d9dbf633e2a2503afac76be521dc25d9b5765150b30d31a3914d4ae969cab
 
 FROM ${BASE_IMAGE}:${BASE_IMAGE_VERSION} AS builder
 
