@@ -31,6 +31,9 @@ range here and update this line at the end of every run.
 - `scripts/generate-goreleaser.sh` + `cmd/goreleaser/` — reduced to our single distro
   (`distro_axoflow_otel_collector.go`); upstream multi-distro plumbing intentionally dropped.
 - `Makefile` — single-distro targets, goreleaser-verify wraps our version scripts.
+- `go.mod`, `tests/msi/go.mod` — our `go` directives sit on the latest Go patch release
+  (rule in SKILL.md Step 1); upstream stays on `x.y.0`. Adopt upstream's minor bumps and
+  root-module dependency changes, keep our patch level.
 - `.github/workflows/base-*.yaml` — signing and private-module steps added; upstream
   distro-matrix logic removed.
 - `scripts/validate-components.sh` — our `EXCEPTION_COMPONENTS` list replaces upstream's
@@ -60,7 +63,8 @@ range here and update this line at the end of every run.
   `.goreleaser.yaml`, `docs/release.md`, `distributions/README.md` — upstream community
   process files.
 - `tests/msi/{go.mod,go.sum,msi_test.go}` — our dependencies are ahead (vuln fixes) and the
-  test asserts Axoflow install paths; never sync from upstream (the `go` directive may lag).
+  test asserts Axoflow install paths; never sync from upstream, except the `go` directive
+  (see `go.mod` above).
 - Two-phase `--generate-build-step` build config (9b51357) — our release already splits via
   goreleaser-pro `--split`/`continue --merge` around EV signing; upstream's extra build stage
   exists for OBI/Windows-native needs we don't have. Remnants stay commented out.

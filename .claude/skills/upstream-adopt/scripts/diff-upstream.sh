@@ -13,6 +13,8 @@ echo "## upstream/main: $(git rev-parse --short upstream/main) ($(git log -1 --f
 echo
 
 DIRECT_PATHS=(
+  go.mod
+  go.sum
   Makefile
   scripts/build.sh
   scripts/generate-goreleaser.sh
@@ -53,6 +55,13 @@ RENAMED_PAIRS=(
   ".github/workflows/ci-goreleaser-axoflow-otel-collector.yaml:.github/workflows/ci-goreleaser-contrib.yaml"
   ".github/workflows/release-axoflow-otel-collector.yaml:.github/workflows/release-contrib.yaml"
 )
+
+echo "## go directives"
+git ls-files 'go.mod' '*/go.mod' | while read -r f; do
+  echo "$(grep -m1 '^go ' "$f") <- $f"
+done
+echo "latest Go releases: $(curl -fsS --max-time 10 'https://go.dev/dl/?mode=json' | jq -r '[.[].version] | join(" ")' || echo unavailable)"
+echo
 
 echo "## Renamed-mapped files (ours vs upstream counterpart, diff line counts)"
 for pair in "${RENAMED_PAIRS[@]}"; do
