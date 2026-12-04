@@ -22,6 +22,11 @@ paths plus upstream-only files:
 Gotcha it handles: this repo's own release tags collide with upstream's — it always fetches
 with `--no-tags`. Never `git fetch upstream --tags`.
 
+It also prints the `go` directive of every `go.mod` next to the current Go releases. Each
+directive must be the latest patch of a supported Go line: scanners read it as the stdlib
+version, so a lagging one raises CVE alerts. Bump every one that lags in the same run
+(`go mod tidy`, own commit), whether or not upstream moved.
+
 ## Step 2 — Load known divergences
 
 Read [references/known-divergences.md](references/known-divergences.md). Entries there are
@@ -83,6 +88,7 @@ costs. Wait for the user's verdicts on `ask` items before applying anything.
 
 Direct (same path both sides):
 
+- `go.mod`, `go.sum` (goreleaser config generator module; `go` directive rule in Step 1)
 - `Makefile`
 - `scripts/{build.sh,generate-goreleaser.sh,validate-components.sh}`
 - `scripts/package-tests/*`
