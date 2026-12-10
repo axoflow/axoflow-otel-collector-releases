@@ -131,8 +131,10 @@ func (j *journal) merge(files []journalFile) error {
 			return nil
 		}
 
-		if err := j.print(next.file, next.next); err != nil {
-			return err
+		if j.wanted(next.next) {
+			if err := j.print(next.file, next.next); err != nil {
+				return err
+			}
 		}
 		if next.next = <-next.rows; next.next == nil {
 			finish(next)
