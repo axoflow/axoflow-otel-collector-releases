@@ -3,6 +3,11 @@ receivers:
     include:
       - /var/data/input.log
     start_at: beginning
+  # The image has a journalctl of its own for this receiver. run.sh unpacks the journal, which is
+  # the test journal of that journalctl.
+  journald:
+    directory: /var/data/journal
+    start_at: beginning
 
 processors:
   # Zero out timestamps so the golden comparison is fully deterministic
@@ -24,6 +29,7 @@ service:
     logs:
       receivers:
         - filelog
+        - journald
       processors:
         - transform
       exporters:
