@@ -74,8 +74,9 @@ fi
 
 # Canonical form: one sorted-key JSON log record per line, independent of batching.
 # The journald receiver makes its body from a map, so the order of the fields changes from run to run.
+# The order of the lines must not depend on the locale of the system that runs the test.
 jq -cS '.resourceLogs[].scopeLogs[].logRecords[] | (.body.kvlistValue.values | arrays) |= sort_by(.key)' \
-    data/output.json | sort > data/actual.jsonl
+    data/output.json | LC_ALL=C sort > data/actual.jsonl
 
 if [ "$RECORD" = "true" ]; then
     mv data/actual.jsonl data/expected.jsonl
