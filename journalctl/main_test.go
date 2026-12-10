@@ -78,6 +78,7 @@ func TestRefusesWhatItCannotDo(t *testing.T) {
 		"another output format":        {"--output=short"},
 		"an argument it does not know": {"--grep", "error"},
 		"a match":                      {"_UID=0"},
+		"the last lines":               {"--lines=10"},
 	}
 
 	for name, args := range cases {
@@ -118,6 +119,7 @@ func TestLeavesOutAFileThatIsNotAJournal(t *testing.T) {
 			require.NoError(t, os.WriteFile(filepath.Join(directory, "other.journal"), c.damage(journal), 0o600))
 
 			j, stdout, stderr := start(t, directory)
+			require.NoError(t, j.pass())
 			require.NoError(t, j.pass())
 
 			assertSameEntries(t, golden(t, "everything"), stdout.String())

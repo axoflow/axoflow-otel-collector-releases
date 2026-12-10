@@ -17,6 +17,7 @@ import (
 const (
 	signature = "LPKSHHRH"
 
+	fileIDOffset            = 24
 	seqnumIDOffset          = 72
 	headerSizeOffset        = 88
 	tailEntrySeqnumOffset   = 160
@@ -38,6 +39,9 @@ const (
 type journalFile struct {
 	path string
 
+	// journald gives every file an id, and the file keeps it when journald renames the file.
+	id string
+
 	// The files that one journald writes share one row of sequence numbers, and this is its name.
 	seqnumID string
 
@@ -47,6 +51,11 @@ type journalFile struct {
 
 	// The sequence number of the last entry that is whole.
 	tail uint64
+
+	// What a pass reads of the file: the entries after one number and up to another, and none
+	// that is older than the time.
+	after, upTo uint64
+	since       time.Time
 }
 
 func readHeader(path string) (journalFile, error) {
@@ -73,6 +82,7 @@ func headerOf(fd *os.File) (journalFile, error) {
 		return file, fmt.Errorf("%s is not a journal file", file.path)
 	}
 
+	file.id = hex.EncodeToString(header[fileIDOffset : fileIDOffset+16])
 	file.seqnumID = hex.EncodeToString(header[seqnumIDOffset : seqnumIDOffset+16])
 	file.head = number(headEntrySeqnumOffset)
 	file.headTime = time.UnixMicro(int64(number(headEntryRealtimeOffset)))

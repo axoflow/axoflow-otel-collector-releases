@@ -15,6 +15,10 @@ type options struct {
 	directories []string
 	all         bool
 
+	follow      bool
+	fromTheEnd  bool
+	afterCursor string
+
 	// The filters: one that is empty lets every entry through.
 	units       []string
 	identifiers []string
@@ -40,6 +44,12 @@ func parseArgs(args []string) (options, error) {
 	flags.Bool("utc", false, "")
 	flags.Bool("merge", false, "")
 
+	flags.BoolVar(&opts.follow, "follow", false, "")
+	flags.StringVar(&opts.afterCursor, "after-cursor", "", "")
+	// The receiver passes one of these two: --no-tail for all of the journal, which is what we do
+	// without it too, or --lines=0 for only what comes from now on.
+	flags.Bool("no-tail", false, "")
+	lines := flags.String("lines", "", "")
 	flags.Func("unit", "", func(unit string) error {
 		if strings.ContainsAny(unit, "*?[") {
 			return errors.New("a pattern of unit names is not supported")
@@ -79,6 +89,10 @@ func parseArgs(args []string) (options, error) {
 	if *output != "json" {
 		return opts, fmt.Errorf("--output=%s is not supported, only json", *output)
 	}
+	if *lines != "" && *lines != "0" {
+		return opts, fmt.Errorf("--lines=%s is not supported, only 0", *lines)
+	}
+	opts.fromTheEnd = *lines == "0"
 
 	opts.directories = []string{"/var/log/journal", "/run/log/journal"}
 	if *directory != "" {

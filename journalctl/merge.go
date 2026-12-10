@@ -21,10 +21,18 @@ type stream struct {
 	stop func()
 }
 
+var errRenamed = errors.New("the file has another name now")
+
 func openStream(file journalFile) (*stream, error) {
 	fd, err := os.Open(file.path)
 	if err != nil {
 		return nil, err
+	}
+
+	// journald renames a file to rotate the journal, and starts a new file under the old name.
+	if now, err := headerOf(fd); err != nil || now.id != file.id {
+		fd.Close()
+		return nil, errRenamed
 	}
 
 	// The parser reads a few bytes at a time: without pages every read is a system call.
@@ -39,7 +47,9 @@ func openStream(file journalFile) (*stream, error) {
 		return nil, fmt.Errorf("%s: %w", file.path, err)
 	}
 	parsed.RawLogs = true
-	parsed.MaxSeq = file.tail
+	parsed.MinSeq = file.after
+	parsed.MinTime = file.since
+	parsed.MaxSeq = file.upTo
 
 	ctx, cancel := context.WithCancel(context.Background())
 	s := &stream{file: file, rows: parsed.GetLogs(ctx)}
@@ -102,6 +112,7 @@ func (j *journal) merge(files []journalFile) error {
 	finish := func(s *stream) {
 		s.stop()
 		streams = slices.DeleteFunc(streams, func(other *stream) bool { return other == s })
+		j.read[s.file.id] = s.file.upTo
 	}
 
 	for {
@@ -116,8 +127,8 @@ func (j *journal) merge(files []journalFile) error {
 
 			s, err := openStream(file)
 			switch {
-			// journald has just renamed or removed the file.
-			case errors.Is(err, os.ErrNotExist):
+			// The next pass finds the file under its new name.
+			case errors.Is(err, errRenamed), errors.Is(err, os.ErrNotExist):
 			case err != nil:
 				j.warn(err)
 			case s.next == nil:
