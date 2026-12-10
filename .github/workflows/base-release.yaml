@@ -35,7 +35,7 @@ permissions:
 
 env:
   # renovate: datasource=github-releases packageName=goreleaser/goreleaser-pro
-  GORELEASER_PRO_VERSION: v2.20.4
+  GORELEASER_PRO_VERSION: v2.20.6
   GONOSUMDB: github.com/axoflow/*
   GOPRIVATE: github.com/axoflow/*
 
@@ -243,7 +243,7 @@ jobs:
           retention-days: 5
 
       - name: Upload Trivy scan results to GitHub Security tab
-        uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        uses: github/codeql-action/upload-sarif@819595899d1cfe1cc8699600736abce75d59edb3 # v4.39.6
         with:
           sarif_file: trivy-results.sarif
 
