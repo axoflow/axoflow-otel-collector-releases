@@ -167,6 +167,30 @@ func TestReadsTheJournalOneDirectoryBelow(t *testing.T) {
 	assertSameEntries(t, golden(t, "everything"), stdout)
 }
 
+// journalctl reads a directory below only if its name is the id of a machine.
+func TestLeavesOutADirectoryThatIsNotOfAMachine(t *testing.T) {
+	cases := map[string]string{
+		"the journal of a namespace":           "5c6352b0d7984342a580451151685ffe.fixture",
+		"what systemd-journal-remote received": "remote",
+	}
+
+	for name, below := range cases {
+		t.Run(name, func(t *testing.T) {
+			directory := testJournal(t)
+			require.NoError(t, os.Mkdir(filepath.Join(directory, below), 0o700))
+			require.NoError(t, os.Rename(
+				filepath.Join(directory, "remote.journal"), filepath.Join(directory, below, "remote.journal")))
+
+			stdout, stderr := run(t, directory)
+
+			journals := seqnums(t, stdout)
+			assert.Contains(t, journals, journaldsJournal)
+			assert.NotContains(t, journals, remoteJournal)
+			assert.Empty(t, stderr)
+		})
+	}
+}
+
 // The clock of journald's journal goes back an hour here, to before the entries of the other
 // journal: its entries still have to come by their sequence numbers.
 func TestKeepsTheOrderOfAJournalWhenItsClockGoesBack(t *testing.T) {

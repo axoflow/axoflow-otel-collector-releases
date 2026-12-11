@@ -44,13 +44,13 @@ it does not know, as a newer systemd may write, and names the file there.
 | `start_at` | Yes. |
 | `units`, `identifiers`, `priority` | Yes, with the rules of journalctl. A pattern of unit names is refused. |
 | `all` | Yes. As with journalctl, a field of 4096 bytes or more is `null` without it. |
-| `merge` | Yes. The program reads every journal of the directory with or without it. |
+| `merge` | Yes. The program reads the journal of every machine in the directory with or without it. |
 | `files`, `namespace`, `grep`, `dmesg`, `matches` | No. The program ends with an error, which the receiver logs. |
 
 ## Differences from journalctl
 
-- Without a directory it reads every journal under `/var/log/journal` and `/run/log/journal`,
-  not only the journal of this machine.
+- Without a directory it reads the journal of every machine under `/var/log/journal` and
+  `/run/log/journal`, not only the journal of this machine.
 - An entry has no `__MONOTONIC_TIMESTAMP`, and its `__CURSOR` is shorter. A cursor that the
   real journalctl made works too.
 - Entries of two journals that do not share their sequence numbers come in the order of their

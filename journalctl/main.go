@@ -3,8 +3,8 @@
 // files itself, so the image needs neither systemd nor its libraries.
 //
 // It prints what `journalctl --output=json` prints, with these differences:
-//   - without --directory it reads every journal under /var/log/journal and /run/log/journal, not
-//     only the journal of this machine;
+//   - without --directory it reads the journal of every machine under /var/log/journal and
+//     /run/log/journal, not only the journal of this machine;
 //   - an entry has no __MONOTONIC_TIMESTAMP, and its __CURSOR is shorter;
 //   - entries of two journals that do not share their sequence numbers come in the order of their
 //     time, journalctl orders them by boot;

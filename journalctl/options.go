@@ -40,7 +40,7 @@ func parseArgs(args []string) (options, error) {
 	directory := flags.String("directory", "", "")
 	output := flags.String("output", "json", "")
 	// These two change nothing here: the timestamps of the JSON output have no time zone, and
-	// every journal of the directories is read anyway.
+	// the journal of every machine in the directories is read anyway.
 	flags.Bool("utc", false, "")
 	flags.Bool("merge", false, "")
 

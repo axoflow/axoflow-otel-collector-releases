@@ -33,7 +33,7 @@ receivers:
   journald/end:
     directory: /var/data/journal
     start_at: end
-    # the journalctl of the image reads every journal of the directory with or without this
+    # the journalctl of the image reads the journal of every machine in the directory with or without this
     merge: true
     attributes: {receiver: end}
   journald/stored:

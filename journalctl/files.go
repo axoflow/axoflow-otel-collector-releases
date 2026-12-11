@@ -133,6 +133,12 @@ func (j *journal) files() []journalFile {
 	return files
 }
 
+// journalctl reads a directory below only if it is named as a machine id: no namespace, no remote.
+func isMachineID(name string) bool {
+	id, err := hex.DecodeString(name)
+	return err == nil && len(id) == 16
+}
+
 func (j *journal) filesIn(directory string, andBelow bool) []journalFile {
 	entries, err := os.ReadDir(directory)
 	if err != nil {
@@ -146,8 +152,10 @@ func (j *journal) filesIn(directory string, andBelow bool) []journalFile {
 	for _, entry := range entries {
 		path := filepath.Join(directory, entry.Name())
 		switch {
-		case entry.IsDir() && andBelow:
-			files = append(files, j.filesIn(path, false)...)
+		case entry.IsDir():
+			if andBelow && isMachineID(entry.Name()) {
+				files = append(files, j.filesIn(path, false)...)
+			}
 
 		case strings.HasSuffix(path, ".journal"), strings.HasSuffix(path, ".journal~"):
 			file, err := readHeader(path)
