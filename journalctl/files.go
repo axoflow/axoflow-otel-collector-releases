@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"path/filepath"
 	"strings"
@@ -126,6 +127,8 @@ func entrySeqnum(fd *os.File, offset uint64) (uint64, error) {
 // files lists the journal files of the directories: journald keeps them one level below
 // /var/log/journal, in a directory named after the machine.
 func (j *journal) files() []journalFile {
+	maps.DeleteFunc(j.deniedUntil, func(_ string, until time.Time) bool { return !j.now().Before(until) })
+
 	var files []journalFile
 	for _, directory := range j.opts.directories {
 		files = append(files, j.filesIn(directory, true)...)
@@ -139,9 +142,21 @@ func isMachineID(name string) bool {
 	return err == nil && len(id) == 16
 }
 
+// Each try at a path that we may not read can be a denial in the audit log of the node: the next comes a minute later.
+func (j *journal) noteDenied(path string, err error) {
+	if errors.Is(err, fs.ErrPermission) {
+		j.deniedUntil[path] = j.now().Add(time.Minute)
+	}
+}
+
 func (j *journal) filesIn(directory string, andBelow bool) []journalFile {
+	if _, denied := j.deniedUntil[directory]; denied {
+		return nil
+	}
+
 	entries, err := os.ReadDir(directory)
 	if err != nil {
+		j.noteDenied(directory, err)
 		if !errors.Is(err, fs.ErrNotExist) {
 			j.warn(err)
 		}
@@ -158,12 +173,16 @@ func (j *journal) filesIn(directory string, andBelow bool) []journalFile {
 			}
 
 		case strings.HasSuffix(path, ".journal"), strings.HasSuffix(path, ".journal~"):
+			if _, denied := j.deniedUntil[path]; denied {
+				continue
+			}
 			file, err := readHeader(path)
 			// journald is just creating the file, or it has just renamed or removed it.
 			if errors.Is(err, io.EOF) || errors.Is(err, fs.ErrNotExist) {
 				continue
 			}
 			if err != nil {
+				j.noteDenied(path, err)
 				j.warn(err)
 				continue
 			}

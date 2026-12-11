@@ -30,11 +30,14 @@ The container has to be allowed to read the journal files:
 - they belong to the group `systemd-journal` of the host, so run the container with that
   group id as a supplementary group, or as root;
 - on a host with SELinux the container needs a type that may read log files, for example
-  `container_logreader_t`.
+  `container_logreader_t`. That type may read a journal on disk, under `/var/log/journal`,
+  but not one that journald keeps in memory, under `/run/log/journal`.
 
 If the program cannot read the journal, it says so on its standard error, and the receiver
 logs that as an error. It leaves out a file that needs a feature of the journal format which
-it does not know, as a newer systemd may write, and names the file there.
+it does not know, as a newer systemd may write, and names the file there. A directory or a
+file that it may not read it tries again once a minute, not at every look: each try can be a
+denial in the audit log of the host.
 
 ## Settings of the receiver
 

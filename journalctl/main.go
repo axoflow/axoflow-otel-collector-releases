@@ -42,6 +42,10 @@ type journal struct {
 
 	// How far each file is read, by the id of the file.
 	read map[string]uint64
+
+	// A directory or a file that we may not read is tried again only after this time.
+	deniedUntil map[string]time.Time
+	now         func() time.Time
 }
 
 func open(args []string, stdout, stderr io.Writer) (*journal, error) {
@@ -58,6 +62,9 @@ func open(args []string, stdout, stderr io.Writer) (*journal, error) {
 
 		start: map[string]uint64{},
 		read:  map[string]uint64{},
+
+		deniedUntil: map[string]time.Time{},
+		now:         time.Now,
 	}
 	if len(j.files()) == 0 {
 		fmt.Fprintln(stderr, prefix, "no journal file to read in", strings.Join(opts.directories, ", "))

@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -201,10 +202,42 @@ func TestReadsAFileLaterThatItCouldNotReadAtFirst(t *testing.T) {
 	require.NoError(t, j.pass())
 	require.NoError(t, os.Chmod(path, 0o600))
 	require.NoError(t, j.pass())
+	early := len(entries(t, stdout.String()))
+
+	inAMinute := time.Now().Add(time.Minute)
+	j.now = func() time.Time { return inAMinute }
+	require.NoError(t, j.pass())
 
 	want, got := entries(t, golden(t, "everything")), entries(t, stdout.String())
+	assert.Less(t, early, len(want), "it tried the file again within the minute")
 	assert.ElementsMatch(t, keys(want), keys(got))
 	assert.Equal(t, 1, strings.Count(stderr.String(), "user-1000.journal"), stderr)
+}
+
+// Each look at a directory that we may not read is a denial in the audit log of the node.
+func TestLooksOnlyOnceAMinuteAtADirectoryItMayNotRead(t *testing.T) {
+	if os.Getuid() == 0 {
+		t.Skip("root reads a directory of any mode")
+	}
+	directory := testJournal(t)
+	require.NoError(t, os.Chmod(directory, 0))
+	t.Cleanup(func() { _ = os.Chmod(directory, 0o700) })
+
+	j, stdout, _ := follow(t, directory, "--no-tail")
+	now := time.Now()
+	j.now = func() time.Time { return now }
+
+	// a minute after the look at the start it looks again, and is denied again
+	now = now.Add(time.Minute)
+	require.NoError(t, j.pass())
+	require.NoError(t, os.Chmod(directory, 0o700))
+
+	require.NoError(t, j.pass())
+	assert.Empty(t, stdout.String(), "it looked again within the minute")
+
+	now = now.Add(time.Minute)
+	require.NoError(t, j.pass())
+	assertSameEntries(t, golden(t, "everything"), stdout.String())
 }
 
 func keys(entries []map[string]any) []string {
