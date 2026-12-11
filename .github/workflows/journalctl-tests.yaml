@@ -35,3 +35,13 @@ jobs:
 
       - name: Test
         run: go test -race ./...
+
+      # The files are copied so that both programs read the same, and rotated so that most are closed
+      - name: Compare with the journalctl of the runner
+        run: |
+          journalctl --version
+          sudo journalctl --rotate
+          sudo cp -r /var/log/journal "$RUNNER_TEMP/journal"
+          sudo chown -R "$(id -u)" "$RUNNER_TEMP/journal"
+          du -sh "$RUNNER_TEMP/journal"
+          LIVE_JOURNAL="$RUNNER_TEMP/journal" go test -v .

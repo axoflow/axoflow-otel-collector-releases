@@ -63,6 +63,11 @@ it does not know, as a newer systemd may write, and names the file there.
 journald and by systemd-journal-remote, and the expected output is what the real journalctl
 printed from it. `testdata/make-fixture.sh` makes both.
 
+With `LIVE_JOURNAL` set to a copy of the journal of a system, one more test compares the
+program with the `journalctl` of that system. CI runs it on the journal of its runner: a
+journal as a whole system writes it, and the systemd of the runner's image. A systemd that is
+newer than that one is not covered by any test.
+
 The test of the image in `tests/golden` runs the journald receiver on the same journal with
 each setting that the table above has a Yes for, so it shows when a new version of the
 receiver calls `journalctl` in a way that this program does not know.
