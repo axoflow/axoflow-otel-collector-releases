@@ -44,6 +44,7 @@ it does not know, as a newer systemd may write, and names the file there.
 | `start_at` | Yes. |
 | `units`, `identifiers`, `priority` | Yes, with the rules of journalctl. A pattern of unit names is refused. |
 | `all` | Yes. As with journalctl, a field of 4096 bytes or more is `null` without it. |
+| `merge` | Yes. The program reads every journal of the directory with or without it. |
 | `files`, `namespace`, `grep`, `dmesg`, `matches` | No. The program ends with an error, which the receiver logs. |
 
 ## Differences from journalctl
@@ -61,3 +62,7 @@ it does not know, as a newer systemd may write, and names the file there.
 `go test ./...` in this directory. The test journal in `testdata` was written by the real
 journald and by systemd-journal-remote, and the expected output is what the real journalctl
 printed from it. `testdata/make-fixture.sh` makes both.
+
+The test of the image in `tests/golden` runs the journald receiver on the same journal with
+each setting that the table above has a Yes for, so it shows when a new version of the
+receiver calls `journalctl` in a way that this program does not know.
