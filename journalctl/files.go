@@ -17,6 +17,7 @@ import (
 const (
 	signature = "LPKSHHRH"
 
+	incompatibleFlagsOffset = 12
 	fileIDOffset            = 24
 	seqnumIDOffset          = 72
 	headerSizeOffset        = 88
@@ -29,6 +30,9 @@ const (
 	oldestHeaderSize = 208
 	headerSize       = 272
 	maxHeaderSize    = 4096
+
+	// What a file can need of its reader today: xz, lz4, keyed hashes, zstd and compact offsets.
+	knownIncompatibleFlags = 1<<5 - 1
 
 	// An object starts with its type, and an entry has its sequence number after 16 bytes.
 	objectTypeEntry   = 3
@@ -80,6 +84,9 @@ func headerOf(fd *os.File) (journalFile, error) {
 	size := number(headerSizeOffset)
 	if string(header[:len(signature)]) != signature || size < oldestHeaderSize || size > maxHeaderSize {
 		return file, fmt.Errorf("%s is not a journal file", file.path)
+	}
+	if unknown := binary.LittleEndian.Uint32(header[incompatibleFlagsOffset:]) &^ knownIncompatibleFlags; unknown != 0 {
+		return file, fmt.Errorf("%s needs a feature that this journalctl does not know: incompatible flags %#x", file.path, unknown)
 	}
 
 	file.id = hex.EncodeToString(header[fileIDOffset : fileIDOffset+16])

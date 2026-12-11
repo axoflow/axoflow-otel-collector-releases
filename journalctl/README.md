@@ -33,7 +33,8 @@ The container has to be allowed to read the journal files:
   `container_logreader_t`.
 
 If the program cannot read the journal, it says so on its standard error, and the receiver
-logs that as an error.
+logs that as an error. It leaves out a file that needs a feature of the journal format which
+it does not know, as a newer systemd may write, and names the file there.
 
 ## Settings of the receiver
 

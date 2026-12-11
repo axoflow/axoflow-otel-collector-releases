@@ -44,6 +44,21 @@ func TestReadsAFileOfAnOlderSystemd(t *testing.T) {
 	assert.Empty(t, stderr)
 }
 
+// An older systemd compressed the fields with xz or lz4, and its files say so in their header.
+func TestReadsAFileWhoseHeaderNamesXZAndLZ4(t *testing.T) {
+	directory := testJournal(t)
+	path := filepath.Join(directory, "remote.journal")
+	journal, err := os.ReadFile(path)
+	require.NoError(t, err)
+	journal[incompatibleFlagsOffset] |= 1<<0 | 1<<1
+	require.NoError(t, os.WriteFile(path, journal, 0o600))
+
+	stdout, stderr := run(t, directory)
+
+	assertSameEntries(t, golden(t, "everything"), stdout)
+	assert.Empty(t, stderr)
+}
+
 func TestOrdersTheEntriesOfTwoJournalsByTime(t *testing.T) {
 	stdout, _ := run(t, testJournal(t))
 
@@ -106,6 +121,10 @@ func TestLeavesOutAFileThatIsNotAJournal(t *testing.T) {
 		}, true},
 		"a header that leads to an entry with another number": {func(journal []byte) []byte {
 			binary.LittleEndian.PutUint64(journal[tailEntrySeqnumOffset:], 1)
+			return journal
+		}, true},
+		"a feature of a newer systemd": {func(journal []byte) []byte {
+			journal[incompatibleFlagsOffset] |= 1 << 5
 			return journal
 		}, true},
 		"a file that journald is just creating": {func([]byte) []byte { return nil }, false},

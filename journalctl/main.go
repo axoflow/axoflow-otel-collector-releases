@@ -60,7 +60,7 @@ func open(args []string, stdout, stderr io.Writer) (*journal, error) {
 		read:  map[string]uint64{},
 	}
 	if len(j.files()) == 0 {
-		fmt.Fprintln(stderr, prefix, "no journal files in", strings.Join(opts.directories, ", "))
+		fmt.Fprintln(stderr, prefix, "no journal file to read in", strings.Join(opts.directories, ", "))
 	}
 
 	switch {
