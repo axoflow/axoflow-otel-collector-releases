@@ -88,6 +88,20 @@ func TestLeavesOutAnEntryThatJournaldIsStillWriting(t *testing.T) {
 	assertSameEntries(t, strings.Join(everything[:len(everything)-2], ""), stdout)
 }
 
+// journald fills a file up to its size limit, and then the last entry ends with the file.
+func TestPrintsTheLastEntryOfAFullFile(t *testing.T) {
+	directory := testJournal(t)
+	path := filepath.Join(directory, "remote.journal")
+	journal, err := os.ReadFile(path)
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(path, withoutFreeSpace(journal), 0o600))
+
+	stdout, stderr := run(t, directory)
+
+	assertSameEntries(t, golden(t, "everything"), stdout)
+	assert.Empty(t, stderr)
+}
+
 func TestRefusesWhatItCannotDo(t *testing.T) {
 	cases := map[string][]string{
 		"another output format":        {"--output=short"},
@@ -316,6 +330,23 @@ func withUnfinishedLastEntry(whole []byte) []byte {
 	return file
 }
 
+// withoutFreeSpace cuts the file after its last object.
+func withoutFreeSpace(whole []byte) []byte {
+	file := bytes.Clone(whole)
+	header := int(binary.LittleEndian.Uint64(file[headerSizeOffset:]))
+
+	end := header
+	for end < len(file) {
+		size := int(binary.LittleEndian.Uint64(file[end+objectSizeOffset:]))
+		if size == 0 {
+			break
+		}
+		end += (size + 7) &^ 7
+	}
+	binary.LittleEndian.PutUint64(file[arenaSizeOffset:], uint64(end-header))
+	return file[:end]
+}
+
 // seqnums lists the sequence numbers of each journal in the order of the lines.
 func seqnums(t *testing.T, lines string) map[string][]string {
 	t.Helper()
@@ -347,8 +378,11 @@ func setClockBack(t *testing.T, directory string, fromSeqnum uint64) {
 	}
 }
 
-// Where the type and the size of an object are, and the time and the fields of an entry.
+// Where the type and the size of an object are, and the time and the fields of an entry. The
+// header has the size of the space for the objects.
 const (
+	arenaSizeOffset = 96
+
 	objectTypeOffset    = 0
 	objectSizeOffset    = 8
 	entryRealtimeOffset = 24

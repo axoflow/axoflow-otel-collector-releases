@@ -1,5 +1,5 @@
-github.com/Velocidex/go-journalctl v0.0.0-20261210154904-b23d67aee520 h1:467SfHmOiXplh7ipJbfdxa9MdJJ4BydGMYejIf4ee6E=
-github.com/Velocidex/go-journalctl v0.0.0-20261210154904-b23d67aee520/go.mod h1:rlnsxeW5SJE/T9/6+TgxH5xFADkqizR02QIGFVJQsT4=
+github.com/Velocidex/go-journalctl v0.0.0-20261211072219-3862548fc487 h1:YiEv0iHcKiNXeAsp0vMYgCpcO1a9o+h7dA71P2bR2G4=
+github.com/Velocidex/go-journalctl v0.0.0-20261211072219-3862548fc487/go.mod h1:rlnsxeW5SJE/T9/6+TgxH5xFADkqizR02QIGFVJQsT4=
 github.com/Velocidex/json v0.0.0-20220224052537-92f3c0326e5a h1:AeXPUzhU0yhID/v5JJEIkjaE85ASe+Vh4Kuv1RSLL+4=
 github.com/Velocidex/json v0.0.0-20220224052537-92f3c0326e5a/go.mod h1:ukJBuruT9b24pdgZwWDvOaCYHeS03B7oQPCUWh25bwM=
 github.com/Velocidex/ordereddict v0.0.0-20230909174157-2aa49cc5d11d h1:fn372EqKyazBxYUP5HPpBi3jId4MXuppEypEALGfvEk=
