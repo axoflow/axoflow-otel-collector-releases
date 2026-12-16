@@ -91,6 +91,7 @@ type distribution struct {
 	Name string
 
 	BuildConfigs            []buildConfig
+	ExtraBuilds             []config.Build // of other programs than the collector: in no archive, in no package
 	Archives                []config.Archive
 	MsiConfig               []config.MSI
 	Nfpms                   []config.NFPM
@@ -118,6 +119,7 @@ func (d *distribution) buildProject() config.Project {
 	for _, buildConfig := range d.BuildConfigs {
 		builds = append(builds, buildConfig.Build(d.Name))
 	}
+	builds = append(builds, d.ExtraBuilds...)
 
 	return config.Project{
 		ProjectName:     projectName,

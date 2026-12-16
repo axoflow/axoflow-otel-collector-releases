@@ -25,11 +25,15 @@ range here and update this line at the end of every run.
 - `distributions/axoflow-otel-collector/windows-installer.wxs` — kept in-tree (upstream moved
   to a `cmd/msi-generator` template).
 - `etw_library_license.txt`, `gofalcon_library_license.txt`.
+- `journalctl/`, `.github/workflows/journalctl-tests.yaml` — the image's own journalctl for the
+  journald receiver, a Go module of its own.
 
 ## Customized shared files
 
 - `scripts/generate-goreleaser.sh` + `cmd/goreleaser/` — reduced to our single distro
   (`distro_axoflow_otel_collector.go`); upstream multi-distro plumbing intentionally dropped.
+  `distribution.ExtraBuilds` in `builder.go` is ours: it carries the journalctl build.
+- `distributions/axoflow-otel-collector/Dockerfile` — copies `journalctl` to `/usr/bin`.
 - `Makefile` — single-distro targets, goreleaser-verify wraps our version scripts.
 - `go.mod`, `tests/msi/go.mod` — our `go` directives sit on the latest Go patch release
   (rule in SKILL.md Step 1); upstream stays on `x.y.0`. Adopt upstream's minor bumps and
@@ -71,7 +75,7 @@ range here and update this line at the end of every run.
 - Telemetry prometheus reader defaults (`without_units/type_suffix/scope_info`, 127.0.0.1) —
   would rename self-metrics on :8888 and break dashboards; ours stays `level: basic`.
 - `tests/golden/` upstream harness (cmd/golden + self-metrics scrape) — replaced by our own
-  log-pipeline golden (filelog → jq canonical diff); upstream's golden tool is metrics-only
+  log-pipeline golden (filelog + journald → jq canonical diff); upstream's golden tool is metrics-only
   and our manifest has no prometheus receiver. Never sync tests/golden from upstream.
 
 - docker-tests job restructure (5182523, 797d0a1, 4927fab): local image build, docker

@@ -1,8 +1,47 @@
+extensions:
+  # run.sh starts the collector a second time, and the journald receiver has its cursor here.
+  file_storage:
+    directory: /var/data/storage
+
 receivers:
   filelog:
     include:
       - /var/data/input.log
     start_at: beginning
+  # The image has a journalctl of its own for this receiver. run.sh unpacks the journal, which is
+  # the test journal of that journalctl.
+  journald:
+    directory: /var/data/journal
+    start_at: beginning
+  # For each of these the receiver passes other arguments to journalctl, and the journalctl of
+  # the image has to know them all. The attribute tells their records apart.
+  journald/units:
+    directory: /var/data/journal
+    start_at: beginning
+    units: [fixture-a.service, fixture-user.service]
+    attributes: {receiver: units}
+  journald/identifiers:
+    directory: /var/data/journal
+    start_at: beginning
+    identifiers: [native]
+    attributes: {receiver: identifiers}
+  journald/priority:
+    directory: /var/data/journal
+    start_at: beginning
+    priority: err
+    attributes: {receiver: priority}
+  journald/end:
+    directory: /var/data/journal
+    start_at: end
+    # the journalctl of the image reads the journal of every machine in the directory with or without this
+    merge: true
+    attributes: {receiver: end}
+  journald/stored:
+    directory: /var/data/journal
+    start_at: beginning
+    all: true
+    storage: file_storage
+    attributes: {receiver: stored}
 
 processors:
   # Zero out timestamps so the golden comparison is fully deterministic
@@ -20,10 +59,18 @@ exporters:
     path: /var/data/output.json
 
 service:
+  extensions:
+    - file_storage
   pipelines:
     logs:
       receivers:
         - filelog
+        - journald
+        - journald/units
+        - journald/identifiers
+        - journald/priority
+        - journald/end
+        - journald/stored
       processors:
         - transform
       exporters:

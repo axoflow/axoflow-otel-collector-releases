@@ -48,6 +48,18 @@ builds:
       - '{{ .Env.LD_FLAGS }}'
     flags:
       - '{{ .Env.BUILD_FLAGS }}'
+  - id: journalctl-linux
+    goos:
+      - linux
+    goarch:
+      - amd64
+      - arm64
+    dir: ../../journalctl
+    binary: journalctl
+    ldflags:
+      - '{{ .Env.LD_FLAGS }}'
+    flags:
+      - '{{ .Env.BUILD_FLAGS }}'
 archives:
   - id: axoflow-otel-collector
     ids:

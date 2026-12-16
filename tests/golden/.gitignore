@@ -1,2 +1,5 @@
 data/output.json
 data/actual.jsonl
+data/journal/
+data/storage/
+data/expected-second-start.jsonl
