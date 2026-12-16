@@ -58,6 +58,11 @@ denial in the audit log of the host.
   real journalctl made works too.
 - Entries of two journals that do not share their sequence numbers come in the order of their
   time. journalctl orders them by boot.
+- After a cursor it also prints an entry of the same journal with a sequence number that is not
+  higher but a later time: after a power cut journald gives out again the numbers of the entries
+  that did not reach the disk. journalctl leaves such an entry out. If the entry of the cursor got
+  its time from a clock that was behind, as on a machine without a clock chip before its time is
+  synced, older entries with a later time come again.
 - After a cursor that it cannot read it starts at the end of the journal. journalctl fails.
 
 ## Tests

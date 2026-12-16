@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -261,6 +262,71 @@ func TestContinuesAfterACursorWhenTheClockWentBack(t *testing.T) {
 		return entry["__SEQNUM_ID"] == journaldsJournal && number(t, entry, "__SEQNUM") > 80
 	})
 	assert.Equal(t, seqnums(t, want), seqnums(t, stdout))
+}
+
+// After a power cut journald gives out again the numbers of the entries that did not reach the
+// disk: the number of the cursor is one that the journal has not reached, or reached with others.
+func TestContinuesAfterACursorWhoseNumberJournaldGaveOutAgain(t *testing.T) {
+	cases := map[string]struct {
+		journal string
+		seqnum  int
+	}{
+		"a number above the journal: what is newer than the cursor":                     {journaldsJournal, 200},
+		"a number in the journal: also what is below it and newer than it":              {journaldsJournal, 85},
+		"a number of the other journal: what is not older than the cursor, in this one": {remoteJournal, 200},
+	}
+
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			at := number(t, one(t, golden(t, "everything"), journaldsJournal, 70), "__REALTIME_TIMESTAMP")
+			cursor := fmt.Sprintf("s=%s;i=%x;t=%x", c.journal, c.seqnum, at)
+
+			j, stdout, stderr := follow(t, testJournal(t), "--lines=0", "--after-cursor", cursor)
+			require.NoError(t, j.pass())
+			require.NoError(t, j.pass())
+
+			want := keep(t, golden(t, "everything"), func(entry map[string]any) bool {
+				if entry["__SEQNUM_ID"] == c.journal {
+					return number(t, entry, "__REALTIME_TIMESTAMP") > at
+				}
+				return number(t, entry, "__REALTIME_TIMESTAMP") >= at
+			})
+			assertSameEntries(t, want, stdout.String())
+			assert.Empty(t, stderr)
+		})
+	}
+}
+
+// A file that ends before the cursor, in number and in time, has nothing new: a pass does not open it.
+func TestLeavesOutAFileThatEndsBeforeTheCursor(t *testing.T) {
+	cases := map[string]struct {
+		seqnum, timeOf int
+		read           []string
+	}{
+		"the cursor at the last entry: no file of its journal": {95, 95, nil},
+		"a number above the journal: the files with an entry newer than the cursor": {
+			200, 70, []string{
+				"system.journal", "user-1000.journal",
+				"user-1000@544c3a9353144d019a7994349b319b8b-000000000000003d-00066249ea5c311e.journal",
+			},
+		},
+	}
+
+	for name, c := range cases {
+		t.Run(name, func(t *testing.T) {
+			at := number(t, one(t, golden(t, "everything"), journaldsJournal, c.timeOf), "__REALTIME_TIMESTAMP")
+			cursor := fmt.Sprintf("s=%s;i=%x;t=%x", journaldsJournal, c.seqnum, at)
+			j, _, _ := follow(t, testJournal(t), "--lines=0", "--after-cursor", cursor)
+
+			var read []string
+			for _, file := range j.toRead(j.files(), j.files()) {
+				if file.seqnumID == journaldsJournal {
+					read = append(read, filepath.Base(file.path))
+				}
+			}
+			assert.ElementsMatch(t, c.read, read)
+		})
+	}
 }
 
 // follow opens the journal as the receiver does, to print it in several passes.

@@ -25,6 +25,7 @@ const (
 	tailEntrySeqnumOffset   = 160
 	headEntrySeqnumOffset   = 168
 	headEntryRealtimeOffset = 184
+	tailEntryRealtimeOffset = 192
 	tailEntryOffsetOffset   = 264
 
 	// The header grew with systemd: this is its size in the oldest files, and since systemd 254.
@@ -54,8 +55,9 @@ type journalFile struct {
 	head     uint64
 	headTime time.Time
 
-	// The sequence number of the last entry that is whole.
-	tail uint64
+	// The last entry that is whole.
+	tail     uint64
+	tailTime time.Time
 
 	// What a pass reads of the file: the entries after one number and up to another, and none
 	// that is older than the time.
@@ -95,6 +97,7 @@ func headerOf(fd *os.File) (journalFile, error) {
 	file.head = number(headEntrySeqnumOffset)
 	file.headTime = time.UnixMicro(int64(number(headEntryRealtimeOffset)))
 	file.tail = number(tailEntrySeqnumOffset)
+	file.tailTime = time.UnixMicro(int64(number(tailEntryRealtimeOffset)))
 
 	// journald sets the tail number before it writes the entry, and the tail offset after it.
 	// A file of a systemd before 254 has no tail offset.

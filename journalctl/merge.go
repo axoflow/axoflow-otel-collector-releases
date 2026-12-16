@@ -76,6 +76,11 @@ func realtime(row *ordereddict.Dict) time.Time {
 	return at
 }
 
+// beforeTheCursor needs the time too: after a power cut journald gives out lost numbers again.
+func (j *journal) beforeTheCursor(file journalFile, row *ordereddict.Dict) bool {
+	return file.seqnumID == j.cursor.seqnumID && seqnum(row) <= j.cursor.seqnum && !realtime(row).After(j.since)
+}
+
 // first picks the stream whose entry is printed next. The entries of a journal go by their
 // sequence numbers, whatever the clock did. Between two journals the earlier entry goes first.
 func first(streams []*stream) *stream {
@@ -142,7 +147,7 @@ func (j *journal) merge(files []journalFile) error {
 			return nil
 		}
 
-		if j.wanted(next.next) {
+		if !j.beforeTheCursor(next.file, next.next) && j.wanted(next.next) {
 			if err := j.print(next.file, next.next); err != nil {
 				return err
 			}

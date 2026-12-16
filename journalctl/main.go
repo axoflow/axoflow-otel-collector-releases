@@ -8,6 +8,8 @@
 //   - an entry has no __MONOTONIC_TIMESTAMP, and its __CURSOR is shorter;
 //   - entries of two journals that do not share their sequence numbers come in the order of their
 //     time, journalctl orders them by boot;
+//   - after a cursor an entry of its journal with a sequence number that is not higher but a later
+//     time comes too, journalctl leaves it out;
 //   - after a cursor that it cannot read it starts at the end of the journal, journalctl fails.
 //
 // It refuses an argument that it does not implement.
@@ -37,8 +39,13 @@ type journal struct {
 	// Where the reading of a journal starts: after this sequence number, in each of its files.
 	start map[string]uint64
 
-	// A journal that has no start is read from this time on: the time of the cursor.
+	// The time of the cursor, for its own journal and for each journal that has no start.
 	since time.Time
+
+	cursor struct {
+		seqnumID string
+		seqnum   uint64
+	}
 
 	// How far each file is read, by the id of the file.
 	read map[string]uint64
@@ -104,7 +111,7 @@ func (j *journal) startAfter(cursor string) error {
 		return fmt.Errorf("cannot read the cursor %q", cursor)
 	}
 
-	j.start[parts["s"]] = seqnum
+	j.cursor.seqnumID, j.cursor.seqnum = parts["s"], seqnum
 	j.since = time.UnixMicro(at)
 	return nil
 }
@@ -132,8 +139,16 @@ func (j *journal) toRead(firstLook, secondLook []journalFile) []journalFile {
 	for _, file := range secondLook {
 		after, known := j.read[file.id]
 		if !known {
+			ofTheCursor := file.seqnumID == j.cursor.seqnumID
+			// An entry above the number of the cursor comes whatever its time: the clock may have gone back.
+			pastTheCursor := ofTheCursor && file.tail > j.cursor.seqnum
+			// Only an entry from before a clock that went back could be newer, and the reader has it.
+			if ofTheCursor && !pastTheCursor && !file.tailTime.After(j.since) {
+				continue
+			}
+
 			var started bool
-			if after, started = j.start[file.seqnumID]; !started {
+			if after, started = j.start[file.seqnumID]; !started && !pastTheCursor {
 				file.since = j.since
 			}
 		}
