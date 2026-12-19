@@ -23,7 +23,7 @@ permissions:
 
 env:
   # renovate: datasource=github-releases packageName=goreleaser/goreleaser-pro
-  GORELEASER_PRO_VERSION: v2.20.4
+  GORELEASER_PRO_VERSION: v2.20.6
   GONOSUMDB: github.com/axoflow/*
   GOPRIVATE: github.com/axoflow/*
   # read as ${INPUTS_DISTRIBUTION} in run: scripts, never interpolated into them
